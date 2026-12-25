@@ -1,148 +1,85 @@
-# Bazaar Hub - Complete Marketplace Platform
+# Bazaar Hub
 
-### Step 1: Install Required Software
+A full-stack online marketplace where any user can both buy and sell. It supports
+fixed-price listings, live auctions with real-time bidding, order tracking, product
+reviews and buyer–seller chat.
 
-1. **Install Node.js** (Version 18 or higher)
-   - Go to https://nodejs.org/
-   - Download and install the LTS version
-   - Verify: Open terminal/command prompt and type: `node --version`
+**Stack:** React · Tailwind CSS · Node.js · Express · PostgreSQL · Redis · Socket.IO · JWT
 
-2. **Install PostgreSQL** (Version 14 or higher)
-   - Windows: https://www.postgresql.org/download/windows/
-   - Mac: https://postgresapp.com/ or use `brew install postgresql`
-   - During installation, remember your postgres password!
-   - Verify: Type `psql --version` in terminal
+## Features
 
-3. **Install Redis**
-   - Windows: https://github.com/microsoftarchive/redis/releases (download .msi)
-   - Mac: `brew install redis`
-   - Start Redis:
-     - Windows: Redis starts automatically after install
-     - Mac: `brew services start redis`
+- **Accounts:** registration and login with bcrypt-hashed passwords and JWT auth; one account can buy and sell
+- **Listings:** create, edit and delete products with image uploads (Multer) and request validation (Joi)
+- **Auctions:** timed auctions with live bid updates pushed over Socket.IO
+- **Orders:** checkout for fixed-price items and won auctions; sellers update status and tracking numbers
+- **Reviews:** buyers rate and review products
+- **Messaging:** real-time buyer–seller chat with an inbox and per-user threads
+- **Notifications:** real-time alerts over Socket.IO, kept for 7 days in Redis
+- **Seller dashboard:** manage products, auctions and incoming orders in one place
 
-### Step 2: Set Up the Database
+## Architecture
 
-1. Open terminal/command prompt
-2. Connect to PostgreSQL:
-   ```bash
-   psql -U postgres
-   ```
-3. Enter your postgres password
-4. Create the database:
-   ```sql
-   CREATE DATABASE bazaar_hub;
-   \q
-   ```
+```
+React SPA (Tailwind) ──REST (axios)──▶ Express API ──▶ PostgreSQL
+        ▲                                   │
+        └──────── Socket.IO (bids, chat) ◀──┤
+                                            └──▶ Redis (notification store)
+```
 
-### Step 3: Copy Project Files to Cursor
+| Layer | Contents |
+|---|---|
+| `backend/src/routes` | REST endpoints for auth, products, auctions, orders, messages |
+| `backend/src/controllers` | Request handling and business logic |
+| `backend/src/models` | PostgreSQL data access (`pg`) |
+| `backend/src/services` | Socket.IO rooms (bids, chat) and Redis-backed notifications |
+| `backend/src/middleware` | JWT auth guard, file uploads |
+| `backend/migrations` | Schema: users, products, auctions, bids, orders, reviews, messages |
+| `frontend/src` | React pages, auth context, API and socket clients |
 
-1. Create a folder named `bazaar-hub` on your computer
-2. Copy ALL the files I provide into this folder (keep the folder structure intact)
-3. Open Cursor
-4. Click "File" → "Open Folder" → Select the `bazaar-hub` folder
+### API overview
 
-### Step 4: Install Dependencies
+| Resource | Endpoints |
+|---|---|
+| Auth | `POST /api/auth/register`, `POST /api/auth/login`, `GET/PUT /api/auth/profile` |
+| Products | `GET/POST /api/products`, `GET/PUT/DELETE /api/products/:id`, `GET/POST /api/products/:id/reviews` |
+| Auctions | `GET/POST /api/auctions`, `GET /api/auctions/:id`, `POST /api/auctions/:id/bid` |
+| Orders | `POST /api/orders`, `POST /api/orders/auction`, `GET /api/orders/buyer`, `GET /api/orders/seller`, `PUT /api/orders/:id/status` |
+| Messages | `GET /api/messages/inbox`, `GET /api/messages/thread/:userId`, `POST /api/messages` |
 
-1. Open terminal in Cursor (Terminal → New Terminal)
-2. Install backend dependencies:
-   ```bash
-   cd backend
-   npm install
-   ```
-3. Install frontend dependencies:
-   ```bash
-   cd ../frontend
-   npm install
-   ```
+## Getting started
 
-### Step 5: Configure Environment Variables
+**Prerequisites:** Node.js 18+, PostgreSQL 14+, Redis
 
-1. In the `backend` folder, create a file named `.env`
-2. Copy this content (update the password to your postgres password):
-   ```
-   PORT=5000
-   DATABASE_URL=postgresql://postgres:YOUR_PASSWORD@localhost:5432/bazaar_hub
-   JWT_SECRET=your-super-secret-jwt-key-change-this-in-production
-   REDIS_URL=redis://localhost:6379
-   NODE_ENV=development
-   ```
+```bash
+# 1. Create the database
+psql -U postgres -c "CREATE DATABASE bazaar_hub;"
 
-### Step 6: Set Up Database Tables
+# 2. Backend
+cd backend
+cp .env.example .env        # set DATABASE_URL and JWT_SECRET
+npm install
+npm run migrate             # create tables
+npm run dev                 # API on http://localhost:5000
 
-1. Make sure you're in the backend folder
-2. Run migrations:
-   ```bash
-   npm run migrate
-   ```
-3. Add sample data:
-   ```bash
-   npm run seed
-   ```
+# 3. Frontend (new terminal)
+cd frontend
+cp .env.example .env
+npm install
+npm start                   # app on http://localhost:3000
+```
 
-### Step 7: Start the Application
+### Environment variables
 
-1. Start the backend (in backend folder):
-   ```bash
-   npm run dev
-   ```
-2. Open a NEW terminal in Cursor
-3. Start the frontend (in frontend folder):
-   ```bash
-   cd frontend
-   npm start
-   ```
-
-### Step 8: Access the Application
-
-1. Open your browser
-2. Go to: `http://localhost:3000`
-3. You should see the Bazaar Hub homepage!
-
-### Test Accounts
-
-After seeding, you can log in with:
-- **Test Account**: user@test.com / password123 (same account can buy and sell)
+| Variable | Purpose |
+|---|---|
+| `DATABASE_URL` | PostgreSQL connection string |
+| `JWT_SECRET` | Secret used to sign auth tokens |
+| `REDIS_URL` | Redis connection (default `redis://localhost:6379`) |
+| `FRONTEND_URL` | Allowed CORS origin (default `http://localhost:3000`) |
+| `REACT_APP_API_URL` | API base URL used by the frontend |
 
 ## Troubleshooting
 
-### "Port already in use"
-- Kill the process using that port or change PORT in .env
-
-### "Database connection failed"
-- Check PostgreSQL is running
-- Verify password in .env matches your postgres password
-
-### "Redis connection failed"
-- Make sure Redis is running
-- Windows: Check Services
-- Mac: `brew services list`
-
-### "npm command not found"
-- Node.js not installed correctly - reinstall Node.js
-
-## Project Structure
-
-```
-bazaar-hub/
-├── backend/
-│   ├── src/
-│   │   ├── config/
-│   │   ├── controllers/
-│   │   ├── middleware/
-│   │   ├── models/
-│   │   ├── routes/
-│   │   ├── services/
-│   │   ├── utils/
-│   │   └── server.js
-│   ├── migrations/
-│   ├── seeds/
-│   └── package.json
-└── frontend/
-    ├── src/
-    │   ├── components/
-    │   ├── pages/
-    │   ├── services/
-    │   ├── context/
-    │   └── App.js
-    └── package.json
-```
+- **Port already in use:** change `PORT` in `backend/.env` or stop the other process.
+- **Database connection failed:** check PostgreSQL is running and `DATABASE_URL` is correct.
+- **Redis connection failed:** start the Redis service (`brew services start redis` on macOS).
